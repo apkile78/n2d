@@ -1,43 +1,31 @@
-# N2D — Medieval Sandbox
+# N2D — Medieval War Sandbox
 
-A browser-based, single-player medieval sandbox with a consistent pixel-art presentation. The setting is fictional but historically grounded: no magic, monsters, or fantasy elements.
-
-## Technology
-
-- TypeScript
-- Phaser 3
-- Vite
-- Client-side only; no game server or backend
+A browser-based, single-player medieval campaign sandbox. Its focus is army management, real-time field battles, territorial conflict, and eventually sieges—not walking around town interiors. The setting is fictional but historically grounded, in pixel art.
 
 ## Run locally
-
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite.
+## Current war prototype
+- Strategic campaign map with named settlements and roads.
+- Move an army host with WASD.
+- Recruit militia, spearmen, and archers at settlements.
+- Manage troop counts and recruitment costs in the army roster (R).
+- Hostile army pursues the player; engage at close range with SPACE.
+- Real-time field battles with commander movement/melee, friendly and enemy troop AI, ranged archers, casualties, victory rewards, and surviving troops returning to campaign.
+- Entirely client-side; no backend.
 
-## Current prototype
+## Controls
+- Campaign: WASD move, R roster, hold 1/2/3 and press E at a settlement to recruit militia/spearmen/archers, SPACE engage a nearby hostile army.
+- Battle: WASD move commander, SPACE melee attack. Troops fight automatically.
 
-- Pixel-art title screen
-- Seeded procedural landmass and terrain
-- Grassland, forests, hills, mountains, shores, ocean, and seeded rivers
-- Player movement with WASD or arrow keys and terrain blocking
-- Real-time melee combat against roaming bandits
-- Coins earned from defeated bandits
-- Named procedural settlements with villagers and an interaction prompt
-- Settlement trading: buy rations and an arming sword
-- A repeatable-feeling first quest step: accept a 3-bandit bounty and claim 30 coins
-- Rations restore health; the arming sword increases melee damage
-- Camera follow and pixel-crisp rendering
-- ESC returns to the title screen
+## Roadmap
+1. Campaign war loop and troop recruitment (current foundation).
+2. Multiple factions, roaming armies, war declarations, alliances, territory control, and supply.
+3. Sieges: besieging armies, garrisons, siege duration, walls, gates, siege equipment, and assault battles.
+4. Formations, command orders, morale, cavalry, ranged units, and battlefield terrain.
+5. Save/load and richer procedural world generation.
 
-The settlement gameplay is an early foundation: shops, inventory, equipment, a single bounty, and basic villagers are implemented; deeper dialogue, more quest types, persistent saves, and faction simulation remain future work. The world generator is not the finished world simulation. Continents, rivers, biomes, settlements, roads, factions, and streaming chunks will be developed in later milestones.
-
-## Project principles
-
-- Every visual element belongs to the same pixel-art style.
-- New world seeds produce reproducible geography.
-- The game runs entirely in the browser and stores no required server-side state.
-- Build real, expandable gameplay systems rather than static mockups.
+Settlements are strategic map locations. Detailed walkable city scenes are intentionally not a priority.
