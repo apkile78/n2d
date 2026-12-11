@@ -176,7 +176,9 @@ export class WorldScene extends Phaser.Scene {
       backgroundColor: '#17221d', padding: { x: 7, y: 5 },
     }).setScrollFactor(0).setDepth(11);
 
-    this.input.keyboard?.on('keydown-ESC', () => {\n      if (!this.sandbox.isOpen) this.scene.start('MenuScene');\n    });
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (!this.sandbox.isOpen) this.scene.start('MenuScene');
+    });
   }
 
   update(): void {
