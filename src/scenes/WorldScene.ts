@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CombatSystem } from '../systems/CombatSystem';
 
 const TILE = 16;
 const MAP_TILES = 160;
@@ -58,6 +59,12 @@ export class WorldScene extends Phaser.Scene {
   private wasd!: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private seed = 0;
   private terrainGrid: Terrain[][] = [];
+  private combat!: CombatSystem;
+  private attackKey!: Phaser.Input.Keyboard.Key;
+  private recoverKey!: Phaser.Input.Keyboard.Key;
+  private facing = new Phaser.Math.Vector2(1, 0);
+  private statusText!: Phaser.GameObjects.Text;
+  private healthText!: Phaser.GameObjects.Text;
 
   constructor() {
     super('WorldScene');
@@ -101,12 +108,20 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(0, 0, 'procedural-world').setOrigin(0);
 
     this.createPlayer();
+    this.combat = new CombatSystem(
+      this, this.player, this.seed,
+      (health, gold, enemies) => this.healthText?.setText(`HEALTH ${health}/100   COINS ${gold}   BANDITS ${enemies}`),
+      (message) => this.statusText?.setText(message),
+    );
+    this.combat.create();
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     this.cameras.main.setZoom(2);
 
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
       this.wasd = this.input.keyboard.addKeys('W,A,S,D') as Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
+      this.attackKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+      this.recoverKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R);
     }
 
     const panel = this.add.rectangle(12, 12, 224, 48, 0x17221d, 0.88)
@@ -119,8 +134,16 @@ export class WorldScene extends Phaser.Scene {
     }).setScrollFactor(0).setDepth(11);
     panel.setStrokeStyle(2, 0x8c7950);
     label.setResolution(2);
+    this.healthText = this.add.text(250, 20, 'HEALTH 100/100   COINS 0   BANDITS 7', {
+      fontFamily: 'monospace', fontSize: '11px', color: '#f0dfb4',
+      backgroundColor: '#17221d', padding: { x: 7, y: 6 },
+    }).setScrollFactor(0).setDepth(11);
+    this.statusText = this.add.text(12, 94, 'Find the bandits. Face them and press SPACE to attack.', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#f0dfb4',
+      backgroundColor: '#17221d', padding: { x: 7, y: 5 },
+    }).setScrollFactor(0).setDepth(11);
 
-    this.add.text(12, 70, 'ESC — MAIN MENU', {
+    this.add.text(12, 70, 'WASD MOVE  •  SPACE ATTACK  •  R RECOVER  •  ESC MENU', {
       fontFamily: 'monospace',
       fontSize: '10px',
       color: '#e8d7a8',
@@ -132,7 +155,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
-    if (!this.player || !this.cursors || !this.wasd) return;
+    if (!this.player || !this.cursors || !this.wasd || !this.combat) return;
+    if (this.combat.isDefeated) {
+      this.player.setVelocity(0, 0);
+      if (Phaser.Input.Keyboard.JustDown(this.recoverKey)) this.combat.recover();
+      return;
+    }
     const speed = 145;
     const left = this.cursors.left.isDown || this.wasd.A.isDown;
     const right = this.cursors.right.isDown || this.wasd.D.isDown;
@@ -145,7 +173,19 @@ export class WorldScene extends Phaser.Scene {
       vx *= Math.SQRT1_2;
       vy *= Math.SQRT1_2;
     }
+    if (vx !== 0 || vy !== 0) this.facing.set(vx, vy).normalize();
+    const nextX = this.player.x + vx * speed * 0.06;
+    const nextY = this.player.y + vy * speed * 0.06;
+    const tileX = Phaser.Math.Clamp(Math.floor(nextX / TILE), 0, MAP_TILES - 1);
+    const tileY = Phaser.Math.Clamp(Math.floor(nextY / TILE), 0, MAP_TILES - 1);
+    const terrain = this.terrainGrid[tileY][tileX];
+    if (terrain === 'deep-water' || terrain === 'water' || terrain === 'mountain') {
+      if (vx !== 0) vx = 0;
+      if (vy !== 0) vy = 0;
+    }
     this.player.setVelocity(vx * speed, vy * speed);
+    if (Phaser.Input.Keyboard.JustDown(this.attackKey)) this.combat.attack(this.time.now, this.facing.x, this.facing.y);
+    this.combat.update(this.time.now);
   }
 
   private drawRiver(graphics: Phaser.GameObjects.Graphics, startX: number, startY: number, bend: number): void {
