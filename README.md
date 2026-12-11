@@ -22,7 +22,7 @@ Open the local URL printed by Vite.
 
 - Pixel-art title screen
 - Seeded procedural landmass and terrain
-- Grassland, forests, hills, mountains, shores, and ocean
+- Grassland, forests, hills, mountains, shores, ocean, and seeded rivers
 - Player movement with WASD or arrow keys
 - Camera follow and pixel-crisp rendering
 - ESC returns to the title screen
