@@ -134,6 +134,14 @@ export class WorldScene extends Phaser.Scene {
     }).setScrollFactor(0).setDepth(11);
     panel.setStrokeStyle(2, 0x8c7950);
     label.setResolution(2);
+    this.healthText = this.add.text(250, 20, 'HEALTH 100/100   COINS 0   BANDITS 7', {
+      fontFamily: 'monospace', fontSize: '11px', color: '#f0dfb4',
+      backgroundColor: '#17221d', padding: { x: 7, y: 6 },
+    }).setScrollFactor(0).setDepth(11);
+    this.statusText = this.add.text(12, 94, 'Find the bandits. Face them and press SPACE to attack.', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#f0dfb4',
+      backgroundColor: '#17221d', padding: { x: 7, y: 5 },
+    }).setScrollFactor(0).setDepth(11);
 
     this.add.text(12, 70, 'WASD MOVE  •  SPACE ATTACK  •  R RECOVER  •  ESC MENU', {
       fontFamily: 'monospace',
@@ -147,7 +155,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
-    if (!this.player || !this.cursors || !this.wasd) return;
+    if (!this.player || !this.cursors || !this.wasd || !this.combat) return;
+    if (this.combat.isDefeated) {
+      this.player.setVelocity(0, 0);
+      if (Phaser.Input.Keyboard.JustDown(this.recoverKey)) this.combat.recover();
+      return;
+    }
     const speed = 145;
     const left = this.cursors.left.isDown || this.wasd.A.isDown;
     const right = this.cursors.right.isDown || this.wasd.D.isDown;
