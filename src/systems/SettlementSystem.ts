@@ -27,7 +27,6 @@ export class SettlementSystem {
   private quest: QuestState = 'available';
   private questKills = 0;
   private nearby: SettlementInfo | null = null;
-  private health = 100;
 
   constructor(
     private scene: Phaser.Scene,
@@ -84,6 +83,12 @@ export class SettlementSystem {
 
   get isOpen(): boolean {
     return this.open;
+  }
+
+  get interactionPrompt(): string {
+    return this.nearby && !this.open
+      ? `Press E to enter ${this.nearby.name}`
+      : '';
   }
 
   get inventorySummary(): string {
