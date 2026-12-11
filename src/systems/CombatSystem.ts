@@ -19,6 +19,7 @@ export class CombatSystem {
     private seed: number,
     private onChange: (health: number, gold: number, enemies: number) => void,
     private onMessage: (message: string) => void,
+    private onBanditDefeated: () => void = () => {},
   ) {}
 
   create(): void {
@@ -97,6 +98,7 @@ export class CombatSystem {
       target.enemy.sprite.destroy();
       this.enemies = this.enemies.filter((enemy) => enemy !== target.enemy);
       this.gold += 5 + (this.seed % 7);
+      this.onBanditDefeated();
       this.onMessage('Bandit defeated. You collected coins.');
     }
     this.onChange(this.health, this.gold, this.enemies.length);
@@ -106,6 +108,31 @@ export class CombatSystem {
     this.health = 100;
     this.onChange(this.health, this.gold, this.enemies.length);
     this.onMessage('You are back on your feet.');
+  }
+
+  get coins(): number {
+    return this.gold;
+  }
+
+  spendCoins(amount: number): boolean {
+    if (amount < 0 || this.gold < amount) return false;
+    this.gold -= amount;
+    this.onChange(this.health, this.gold, this.enemies.length);
+    return true;
+  }
+
+  addCoins(amount: number): void {
+    this.gold += Math.max(0, amount);
+    this.onChange(this.health, this.gold, this.enemies.length);
+  }
+
+  setWeaponDamage(damage: number): void {
+    this.weaponDamage = Math.max(1, damage);
+  }
+
+  heal(amount: number): void {
+    this.health = Math.min(100, this.health + Math.max(0, amount));
+    this.onChange(this.health, this.gold, this.enemies.length);
   }
 
   get isDefeated(): boolean {
