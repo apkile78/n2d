@@ -110,6 +110,10 @@ export class CombatSystem {
     this.onMessage('You are back on your feet.');
   }
 
+  pause(): void {
+    for (const enemy of this.enemies) enemy.sprite.setVelocity(0, 0);
+  }
+
   get coins(): number {
     return this.gold;
   }
