@@ -188,6 +188,7 @@ export class WorldScene extends Phaser.Scene {
     this.interactionText?.setText(this.sandbox.interactionPrompt);
     if (this.sandbox.isOpen) {
       this.player.setVelocity(0, 0);
+      this.combat.pause();
       return;
     }
     if (this.combat.isDefeated) {
