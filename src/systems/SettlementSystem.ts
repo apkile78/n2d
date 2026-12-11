@@ -29,7 +29,7 @@ export class SettlementSystem {
   private nearby: SettlementInfo | null = null;
 
   constructor(
-    private scene: Phaser.Scene,
+    scene: Phaser.Scene,
     private player: Phaser.Physics.Arcade.Sprite,
     private settlements: SettlementInfo[],
     private getCoins: () => number,
