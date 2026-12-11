@@ -11,6 +11,7 @@ export class CombatSystem {
   private nextAttackAt = 0;
   private health = 100;
   private gold = 0;
+  private weaponDamage = 34;
 
   constructor(
     private scene: Phaser.Scene,
@@ -90,7 +91,7 @@ export class CombatSystem {
       this.onMessage('Your swing missed.');
       return;
     }
-    target.enemy.health -= 34;
+    target.enemy.health -= this.weaponDamage;
     this.onMessage('You hit a bandit.');
     if (target.enemy.health <= 0) {
       target.enemy.sprite.destroy();
