@@ -1,8 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
-
 :root {
   color-scheme: dark;
-  font-family: 'VT323', 'Courier New', monospace;
+  font-family: 'Courier New', monospace;
   background: #171b19;
   font-synthesis: none;
   text-rendering: geometricPrecision;
