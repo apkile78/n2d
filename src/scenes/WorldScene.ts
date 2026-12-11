@@ -154,7 +154,11 @@ export class WorldScene extends Phaser.Scene {
       fontFamily: 'monospace', fontSize: '11px', color: '#f0dfb4',
       backgroundColor: '#17221d', padding: { x: 7, y: 6 },
     }).setScrollFactor(0).setDepth(11);
-    this.inventoryText = this.add.text(250, 47, 'WEAPON Hunting knife   RATIONS 0', {\n      fontFamily: 'monospace', fontSize: '10px', color: '#d9c89e',\n      backgroundColor: '#17221d', padding: { x: 7, y: 5 },\n    }).setScrollFactor(0).setDepth(11);\n    this.statusText = this.add.text(12, 94, 'Find the bandits. Face them and press SPACE to attack.', {
+    this.inventoryText = this.add.text(250, 47, 'WEAPON Hunting knife   RATIONS 0', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#d9c89e',
+      backgroundColor: '#17221d', padding: { x: 7, y: 5 },
+    }).setScrollFactor(0).setDepth(11);
+    this.statusText = this.add.text(12, 94, 'Find the bandits. Face them and press SPACE to attack.', {
       fontFamily: 'monospace', fontSize: '10px', color: '#f0dfb4',
       backgroundColor: '#17221d', padding: { x: 7, y: 5 },
     }).setScrollFactor(0).setDepth(11);
@@ -167,7 +171,12 @@ export class WorldScene extends Phaser.Scene {
       padding: { x: 6, y: 4 },
     }).setScrollFactor(0).setDepth(11);
 
-    this.interactionText = this.add.text(12, 116, '', {\n      fontFamily: 'monospace', fontSize: '10px', color: '#f0dfb4',\n      backgroundColor: '#17221d', padding: { x: 7, y: 5 },\n    }).setScrollFactor(0).setDepth(11);\n\n    this.input.keyboard?.on('keydown-ESC', () => {\n      if (!this.sandbox.isOpen) this.scene.start('MenuScene');\n    });
+    this.interactionText = this.add.text(12, 116, '', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#f0dfb4',
+      backgroundColor: '#17221d', padding: { x: 7, y: 5 },
+    }).setScrollFactor(0).setDepth(11);
+
+    this.input.keyboard?.on('keydown-ESC', () => {\n      if (!this.sandbox.isOpen) this.scene.start('MenuScene');\n    });
   }
 
   update(): void {
