@@ -33,7 +33,7 @@ export class MenuScene extends Phaser.Scene {
       strokeThickness: 8,
     }).setOrigin(0.5);
 
-    this.add.text(centerX, centerY - 42, 'A MEDIEVAL SANDBOX', {
+    this.add.text(centerX, centerY - 42, 'A MEDIEVAL WAR SANDBOX', {
       fontFamily: 'monospace',
       fontSize: '17px',
       color: '#d1c39d',
@@ -52,10 +52,10 @@ export class MenuScene extends Phaser.Scene {
     start.on('pointerout', () => start.setColor('#f0dfb4'));
     start.on('pointerdown', () => {
       const seed = Math.floor(Math.random() * 2_000_000_000);
-      this.scene.start('WorldScene', { seed });
+      this.scene.start('CampaignScene', { seed });
     });
 
-    this.add.text(centerX, height - 34, 'FICTIONAL HISTORY  •  NO FANTASY  •  PIXEL ART', {
+    this.add.text(centerX, height - 34, 'RAISE AN ARMY  •  FIGHT BATTLES  •  CONQUER', {
       fontFamily: 'monospace',
       fontSize: '11px',
       color: '#a6a083',
