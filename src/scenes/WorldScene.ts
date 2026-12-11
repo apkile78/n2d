@@ -173,7 +173,19 @@ export class WorldScene extends Phaser.Scene {
       vx *= Math.SQRT1_2;
       vy *= Math.SQRT1_2;
     }
-    if (vx !== 0 || vy !== 0) this.facing.set(vx, vy).normalize();\n    const nextX = this.player.x + vx * speed * 0.06;\n    const nextY = this.player.y + vy * speed * 0.06;\n    const tileX = Phaser.Math.Clamp(Math.floor(nextX / TILE), 0, MAP_TILES - 1);\n    const tileY = Phaser.Math.Clamp(Math.floor(nextY / TILE), 0, MAP_TILES - 1);\n    const terrain = this.terrainGrid[tileY][tileX];\n    if (terrain === 'deep-water' || terrain === 'water' || terrain === 'mountain') {\n      if (vx !== 0) vx = 0;\n      if (vy !== 0) vy = 0;\n    }\n    this.player.setVelocity(vx * speed, vy * speed);\n    if (Phaser.Input.Keyboard.JustDown(this.attackKey)) this.combat.attack(this.time.now, this.facing.x, this.facing.y);\n    this.combat.update(this.time.now);
+    if (vx !== 0 || vy !== 0) this.facing.set(vx, vy).normalize();
+    const nextX = this.player.x + vx * speed * 0.06;
+    const nextY = this.player.y + vy * speed * 0.06;
+    const tileX = Phaser.Math.Clamp(Math.floor(nextX / TILE), 0, MAP_TILES - 1);
+    const tileY = Phaser.Math.Clamp(Math.floor(nextY / TILE), 0, MAP_TILES - 1);
+    const terrain = this.terrainGrid[tileY][tileX];
+    if (terrain === 'deep-water' || terrain === 'water' || terrain === 'mountain') {
+      if (vx !== 0) vx = 0;
+      if (vy !== 0) vy = 0;
+    }
+    this.player.setVelocity(vx * speed, vy * speed);
+    if (Phaser.Input.Keyboard.JustDown(this.attackKey)) this.combat.attack(this.time.now, this.facing.x, this.facing.y);
+    this.combat.update(this.time.now);
   }
 
   private drawRiver(graphics: Phaser.GameObjects.Graphics, startX: number, startY: number, bend: number): void {
