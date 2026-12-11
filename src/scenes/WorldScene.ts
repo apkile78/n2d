@@ -88,6 +88,9 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+    this.drawRiver(map, 74, 42, 0.34);
+    this.drawRiver(map, 105, 55, -0.28);
+
     map.generateTexture('procedural-world', worldSize, worldSize);
     map.destroy();
     this.add.image(0, 0, 'procedural-world').setOrigin(0);
@@ -138,6 +141,27 @@ export class WorldScene extends Phaser.Scene {
       vy *= Math.SQRT1_2;
     }
     this.player.setVelocity(vx * speed, vy * speed);
+  }
+
+  private drawRiver(graphics: Phaser.GameObjects.Graphics, startX: number, startY: number, bend: number): void {
+    const points: Phaser.Math.Vector2[] = [];
+    const endY = 132;
+    for (let y = startY; y <= endY; y += 2) {
+      const progress = (y - startY) / (endY - startY);
+      const x = startX + Math.sin(progress * Math.PI * 1.7) * 13 * bend
+        + Math.sin(progress * Math.PI * 4.2) * 3;
+      points.push(new Phaser.Math.Vector2(x * TILE + TILE / 2, y * TILE + TILE / 2));
+    }
+    graphics.lineStyle(5, 0x263f50, 1);
+    graphics.beginPath();
+    graphics.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i += 1) graphics.lineTo(points[i].x, points[i].y);
+    graphics.strokePath();
+    graphics.lineStyle(2, 0x477f91, 1);
+    graphics.beginPath();
+    graphics.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i += 1) graphics.lineTo(points[i].x, points[i].y);
+    graphics.strokePath();
   }
 
   private createPlayer(): void {
