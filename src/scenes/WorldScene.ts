@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CombatSystem } from '../systems/CombatSystem';
+import { SettlementSystem } from '../systems/SettlementSystem';
 
 const TILE = 16;
 const MAP_TILES = 160;
@@ -65,6 +66,10 @@ export class WorldScene extends Phaser.Scene {
   private facing = new Phaser.Math.Vector2(1, 0);
   private statusText!: Phaser.GameObjects.Text;
   private healthText!: Phaser.GameObjects.Text;
+  private inventoryText!: Phaser.GameObjects.Text;
+  private interactionText!: Phaser.GameObjects.Text;
+  private sandbox!: SettlementSystem;
+  private settlements: Settlement[] = [];
 
   constructor() {
     super('WorldScene');
@@ -108,12 +113,23 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(0, 0, 'procedural-world').setOrigin(0);
 
     this.createPlayer();
+    this.createSettlementPeople();
     this.combat = new CombatSystem(
       this, this.player, this.seed,
       (health, gold, enemies) => this.healthText?.setText(`HEALTH ${health}/100   COINS ${gold}   BANDITS ${enemies}`),
       (message) => this.statusText?.setText(message),
+      () => this.sandbox?.onBanditDefeated(),
     );
     this.combat.create();
+    this.sandbox = new SettlementSystem(
+      this, this.player, this.settlements,
+      () => this.combat.coins,
+      (amount) => this.combat.spendCoins(amount),
+      (amount) => this.combat.addCoins(amount),
+      (damage) => this.combat.setWeaponDamage(damage),
+      (amount) => this.combat.heal(amount),
+      (message) => this.statusText?.setText(message),
+    );
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     this.cameras.main.setZoom(2);
 
@@ -138,6 +154,10 @@ export class WorldScene extends Phaser.Scene {
       fontFamily: 'monospace', fontSize: '11px', color: '#f0dfb4',
       backgroundColor: '#17221d', padding: { x: 7, y: 6 },
     }).setScrollFactor(0).setDepth(11);
+    this.inventoryText = this.add.text(250, 47, 'WEAPON Hunting knife   RATIONS 0', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#d9c89e',
+      backgroundColor: '#17221d', padding: { x: 7, y: 5 },
+    }).setScrollFactor(0).setDepth(11);
     this.statusText = this.add.text(12, 94, 'Find the bandits. Face them and press SPACE to attack.', {
       fontFamily: 'monospace', fontSize: '10px', color: '#f0dfb4',
       backgroundColor: '#17221d', padding: { x: 7, y: 5 },
@@ -151,11 +171,26 @@ export class WorldScene extends Phaser.Scene {
       padding: { x: 6, y: 4 },
     }).setScrollFactor(0).setDepth(11);
 
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('MenuScene'));
+    this.interactionText = this.add.text(12, 116, '', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#f0dfb4',
+      backgroundColor: '#17221d', padding: { x: 7, y: 5 },
+    }).setScrollFactor(0).setDepth(11);
+
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (!this.sandbox.isOpen) this.scene.start('MenuScene');
+    });
   }
 
   update(): void {
-    if (!this.player || !this.cursors || !this.wasd || !this.combat) return;
+    if (!this.player || !this.cursors || !this.wasd || !this.combat || !this.sandbox) return;
+    this.sandbox.update();
+    this.inventoryText?.setText(this.sandbox.inventorySummary);
+    this.interactionText?.setText(this.sandbox.interactionPrompt);
+    if (this.sandbox.isOpen) {
+      this.player.setVelocity(0, 0);
+      this.combat.pause();
+      return;
+    }
     if (this.combat.isDefeated) {
       this.player.setVelocity(0, 0);
       if (Phaser.Input.Keyboard.JustDown(this.recoverKey)) this.combat.recover();
@@ -236,30 +271,30 @@ export class WorldScene extends Phaser.Scene {
     }
     candidates.sort((a, b) => a.score - b.score);
 
-    const settlements: Settlement[] = [];
+    this.settlements = [];
     for (const candidate of candidates) {
-      if (settlements.some(s => Phaser.Math.Distance.Between(s.x, s.y, candidate.x, candidate.y) < 19)) continue;
-      const index = settlements.length;
-      settlements.push({
+      if (this.settlements.some(s => Phaser.Math.Distance.Between(s.x, s.y, candidate.x, candidate.y) < 19)) continue;
+      const index = this.settlements.length;
+      this.settlements.push({
         x: candidate.x,
         y: candidate.y,
         kind: index === 0 || index === 3 ? 'town' : 'village',
         name: this.settlementName(index),
       });
-      if (settlements.length >= 9) break;
+      if (this.settlements.length >= 9) break;
     }
 
     // Connect each new settlement to its nearest earlier neighbour, forming a road network.
-    for (let i = 1; i < settlements.length; i += 1) {
+    for (let i = 1; i < this.settlements.length; i += 1) {
       let nearest = 0;
       let bestDistance = Number.POSITIVE_INFINITY;
       for (let j = 0; j < i; j += 1) {
         const distance = Phaser.Math.Distance.Between(
-          settlements[i].x, settlements[i].y, settlements[j].x, settlements[j].y,
+          this.settlements[i].x, this.settlements[i].y, this.settlements[j].x, this.settlements[j].y,
         );
         if (distance < bestDistance) { bestDistance = distance; nearest = j; }
       }
-      const route = this.findRoadRoute(settlements[nearest], settlements[i]);
+      const route = this.findRoadRoute(this.settlements[nearest], this.settlements[i]);
       if (route.length < 2) continue;
       graphics.lineStyle(5, 0x554936, 1);
       graphics.beginPath();
@@ -277,7 +312,7 @@ export class WorldScene extends Phaser.Scene {
       graphics.strokePath();
     }
 
-    settlements.forEach((settlement, index) => this.drawSettlement(graphics, settlement, index));
+    this.settlements.forEach((settlement, index) => this.drawSettlement(graphics, settlement, index));
   }
 
   private findRoadRoute(start: Settlement, goal: Settlement): Phaser.Math.Vector2[] {
@@ -367,6 +402,30 @@ export class WorldScene extends Phaser.Scene {
       graphics.fillCircle(px, py, 3);
       graphics.fillStyle(0x9b8a63, 1);
       graphics.fillCircle(px, py, 1);
+    }
+  }
+
+
+  private createSettlementPeople(): void {
+    const art = this.make.graphics({ x: 0, y: 0 });
+    art.fillStyle(0x33291f);
+    art.fillRect(4, 16, 8, 3);
+    art.fillStyle(0xb9875e);
+    art.fillRect(4, 4, 8, 7);
+    art.fillStyle(0x59704a);
+    art.fillRect(3, 11, 10, 6);
+    art.fillStyle(0x51402d);
+    art.fillRect(3, 1, 10, 4);
+    art.fillStyle(0xe1c69a);
+    art.fillRect(6, 6, 1, 1);
+    art.fillRect(10, 6, 1, 1);
+    art.generateTexture('settlement-villager', 16, 20);
+    art.destroy();
+
+    for (const settlement of this.settlements) {
+      const x = (settlement.x + 0.5) * TILE + 12;
+      const y = (settlement.y + 0.5) * TILE;
+      this.add.image(x, y, 'settlement-villager').setDepth(6);
     }
   }
 
