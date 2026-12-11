@@ -4,6 +4,7 @@ const TILE = 16;
 const MAP_TILES = 160;
 
 type Terrain = 'deep-water' | 'water' | 'shore' | 'grass' | 'forest' | 'hill' | 'mountain';
+type Settlement = { x: number; y: number; kind: 'village' | 'town'; name: string };
 
 function hash(x: number, y: number, seed: number): number {
   let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
@@ -56,6 +57,7 @@ export class WorldScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private seed = 0;
+  private terrainGrid: Terrain[][] = [];
 
   constructor() {
     super('WorldScene');
@@ -71,9 +73,11 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, worldSize, worldSize);
 
     const map = this.make.graphics({ x: 0, y: 0 });
+    this.terrainGrid = Array.from({ length: MAP_TILES }, () => Array<Terrain>(MAP_TILES));
     for (let y = 0; y < MAP_TILES; y += 1) {
       for (let x = 0; x < MAP_TILES; x += 1) {
         const terrain = terrainAt(x, y, this.seed);
+        this.terrainGrid[y][x] = terrain;
         map.fillStyle(COLORS[terrain]);
         map.fillRect(x * TILE, y * TILE, TILE, TILE);
         if (terrain === 'grass' && hash(x, y, this.seed + 101) > 0.91) {
@@ -90,6 +94,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.drawRiver(map, 74, 42, 0.34);
     this.drawRiver(map, 105, 55, -0.28);
+    this.drawSettlementsAndRoads(map);
 
     map.generateTexture('procedural-world', worldSize, worldSize);
     map.destroy();
@@ -162,6 +167,167 @@ export class WorldScene extends Phaser.Scene {
     graphics.moveTo(points[0].x, points[0].y);
     for (let i = 1; i < points.length; i += 1) graphics.lineTo(points[i].x, points[i].y);
     graphics.strokePath();
+  }
+
+
+  private settlementName(index: number): string {
+    const starts = ['Ash', 'Briar', 'Dun', 'Elder', 'Fen', 'Grey', 'High', 'Kings', 'Mere', 'Oak', 'Raven', 'Stone', 'West', 'Wick'];
+    const endings = ['bridge', 'bury', 'combe', 'ford', 'ham', 'mere', 'stead', 'ton', 'wick', 'worth'];
+    const a = Math.floor(hash(index, 3, this.seed + 501) * starts.length);
+    const b = Math.floor(hash(index, 7, this.seed + 809) * endings.length);
+    return starts[a] + endings[b];
+  }
+
+  private drawSettlementsAndRoads(graphics: Phaser.GameObjects.Graphics): void {
+    const candidates: { x: number; y: number; score: number }[] = [];
+    for (let y = 8; y < MAP_TILES - 8; y += 2) {
+      for (let x = 8; x < MAP_TILES - 8; x += 2) {
+        if (this.terrainGrid[y][x] !== 'grass') continue;
+        let coastNearby = false;
+        for (let oy = -5; oy <= 5 && !coastNearby; oy += 1) {
+          for (let ox = -5; ox <= 5; ox += 1) {
+            const terrain = this.terrainGrid[y + oy]?.[x + ox];
+            if (terrain === 'shore') { coastNearby = true; break; }
+          }
+        }
+        if (!coastNearby || hash(x, y, this.seed + 313) < 0.72) continue;
+        candidates.push({ x, y, score: hash(x, y, this.seed + 919) });
+      }
+    }
+    candidates.sort((a, b) => a.score - b.score);
+
+    const settlements: Settlement[] = [];
+    for (const candidate of candidates) {
+      if (settlements.some(s => Phaser.Math.Distance.Between(s.x, s.y, candidate.x, candidate.y) < 19)) continue;
+      const index = settlements.length;
+      settlements.push({
+        x: candidate.x,
+        y: candidate.y,
+        kind: index === 0 || index === 3 ? 'town' : 'village',
+        name: this.settlementName(index),
+      });
+      if (settlements.length >= 9) break;
+    }
+
+    // Connect each new settlement to its nearest earlier neighbour, forming a road network.
+    for (let i = 1; i < settlements.length; i += 1) {
+      let nearest = 0;
+      let bestDistance = Number.POSITIVE_INFINITY;
+      for (let j = 0; j < i; j += 1) {
+        const distance = Phaser.Math.Distance.Between(
+          settlements[i].x, settlements[i].y, settlements[j].x, settlements[j].y,
+        );
+        if (distance < bestDistance) { bestDistance = distance; nearest = j; }
+      }
+      const route = this.findRoadRoute(settlements[nearest], settlements[i]);
+      if (route.length < 2) continue;
+      graphics.lineStyle(5, 0x554936, 1);
+      graphics.beginPath();
+      graphics.moveTo((route[0].x + 0.5) * TILE, (route[0].y + 0.5) * TILE);
+      for (let p = 1; p < route.length; p += 1) {
+        graphics.lineTo((route[p].x + 0.5) * TILE, (route[p].y + 0.5) * TILE);
+      }
+      graphics.strokePath();
+      graphics.lineStyle(2, 0xb49a68, 1);
+      graphics.beginPath();
+      graphics.moveTo((route[0].x + 0.5) * TILE, (route[0].y + 0.5) * TILE);
+      for (let p = 1; p < route.length; p += 1) {
+        graphics.lineTo((route[p].x + 0.5) * TILE, (route[p].y + 0.5) * TILE);
+      }
+      graphics.strokePath();
+    }
+
+    settlements.forEach((settlement, index) => this.drawSettlement(graphics, settlement, index));
+  }
+
+  private findRoadRoute(start: Settlement, goal: Settlement): Phaser.Math.Vector2[] {
+    const total = MAP_TILES * MAP_TILES;
+    const startId = start.y * MAP_TILES + start.x;
+    const goalId = goal.y * MAP_TILES + goal.x;
+    const costs = new Float32Array(total).fill(Number.POSITIVE_INFINITY);
+    const previous = new Int32Array(total).fill(-1);
+    const closed = new Uint8Array(total);
+    const open: { id: number; priority: number }[] = [{ id: startId, priority: 0 }];
+    costs[startId] = 0;
+    const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+    while (open.length > 0) {
+      open.sort((a, b) => a.priority - b.priority);
+      const current = open.shift()!.id;
+      if (closed[current]) continue;
+      if (current === goalId) break;
+      closed[current] = 1;
+      const x = current % MAP_TILES;
+      const y = Math.floor(current / MAP_TILES);
+
+      for (const [dx, dy] of directions) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 1 || ny < 1 || nx >= MAP_TILES - 1 || ny >= MAP_TILES - 1) continue;
+        const terrain = this.terrainGrid[ny][nx];
+        if (terrain === 'deep-water' || terrain === 'water' || terrain === 'mountain') continue;
+        const next = ny * MAP_TILES + nx;
+        if (closed[next]) continue;
+        const terrainCost = terrain === 'forest' ? 2.8 : terrain === 'hill' ? 1.9 : 1;
+        const nextCost = costs[current] + terrainCost;
+        if (nextCost >= costs[next]) continue;
+        costs[next] = nextCost;
+        previous[next] = current;
+        const heuristic = Math.abs(goal.x - nx) + Math.abs(goal.y - ny);
+        open.push({ id: next, priority: nextCost + heuristic });
+      }
+    }
+
+    if (previous[goalId] === -1) return [];
+    const path: Phaser.Math.Vector2[] = [];
+    let cursor = goalId;
+    while (cursor !== startId) {
+      path.push(new Phaser.Math.Vector2(cursor % MAP_TILES, Math.floor(cursor / MAP_TILES)));
+      cursor = previous[cursor];
+      if (cursor < 0) return [];
+    }
+    path.push(new Phaser.Math.Vector2(start.x, start.y));
+    path.reverse();
+    return path;
+  }
+
+  private drawSettlement(graphics: Phaser.GameObjects.Graphics, settlement: Settlement, index: number): void {
+    const px = settlement.x * TILE + TILE / 2;
+    const py = settlement.y * TILE + TILE / 2;
+    const town = settlement.kind === 'town';
+    const half = town ? 7 : 5;
+    const wall = town ? 0x88765a : 0x604d36;
+
+    // Ground clearing and a compact timber or stone enclosure.
+    graphics.fillStyle(0x8c8057, 1);
+    graphics.fillRect(px - half * 2, py - half * 2, half * 4, half * 4);
+    graphics.lineStyle(town ? 3 : 2, wall, 1);
+    graphics.strokeRect(px - half * 2, py - half * 2, half * 4, half * 4);
+
+    const houseCount = town ? 7 : 4;
+    for (let h = 0; h < houseCount; h += 1) {
+      const hx = px + (hash(index, h, this.seed + 1201) - 0.5) * half * 3;
+      const hy = py + (hash(index, h, this.seed + 1409) - 0.5) * half * 3;
+      graphics.fillStyle(0x5b4632, 1);
+      graphics.fillRect(hx - 3, hy - 2, 7, 6);
+      graphics.fillStyle(h % 3 === 0 ? 0x8c4936 : 0x6e3930, 1);
+      graphics.fillTriangle(hx - 4, hy - 2, hx + 0.5, hy - 6, hx + 4, hy - 2);
+      graphics.fillStyle(0x302a24, 1);
+      graphics.fillRect(hx - 1, hy + 1, 2, 3);
+    }
+
+    // A larger hall marks towns; a well marks villages.
+    if (town) {
+      graphics.fillStyle(0xd0bd8b, 1);
+      graphics.fillRect(px - 3, py - 3, 7, 6);
+      graphics.fillStyle(0x704237, 1);
+      graphics.fillTriangle(px - 4, py - 3, px + 0.5, py - 8, px + 4, py - 3);
+    } else {
+      graphics.fillStyle(0x514b3d, 1);
+      graphics.fillCircle(px, py, 3);
+      graphics.fillStyle(0x9b8a63, 1);
+      graphics.fillCircle(px, py, 1);
+    }
   }
 
   private createPlayer(): void {
